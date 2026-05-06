@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %} NutriApp | Home {% endblock %}
+{% block body %}
+    <section data-aos="fade-up" class="glass-panel p-4 p-lg-5 mb-5 col-xxl-10 mx-auto">
+        <div class="py-lg-3 text-center text-lg-start">
+            <h1 class="display-6 fw-bold lh-sm mb-3 text-slate">From <span class="text-orange-s">dosa</span> to <span class="text-orange-s">dal makhani</span>—max protein in your <span class="text-orange-s">₹</span> budget with <span class="text-orange-s">NutriApp</span></h1>
+            <p class="lead text-muted-glass mb-0">Plan a day&rsquo;s protein whether you&rsquo;re eating at a <strong>dhaba</strong>, a <strong>mess</strong>, or <strong>ghar ka khana</strong>—prices in rupees, structured rows in the app for each dish.</p>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-start mt-4">
+                <a href="#get-started">
+                    <button type="button" class="btn btn-glass-primary btn-lg px-4 shadow">Get started</button>
+                </a>
+            </div>
+        </div>
+    </section>
+    <section id="get-started" class="px-2 pb-5 my-5 text-center">
+        <div data-aos="fade-up" class="glass-panel p-4 p-lg-5 mx-auto col-lg-10">
+            <h1 class="display-6 fw-bold pt-2 pb-3">What is <span class="text-orange-s">NutriApp?</span></h1>
+            <p class="lead mb-4 text-muted-glass text-lg-start mx-auto mx-lg-5">NutriApp is a web app that helps you pick the <strong>highest total protein</strong> from a list of dishes—<em>e.g. roti, rajma&ndash;chawal, egg curry, fish fry, vada pav, or a paneer thali</em>—within your <strong>budget in ₹</strong>, using each item&rsquo;s menu price and protein (approximate&nbsp;g).</p>
+            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+                <a href="/about">
+                    <button type="button" class="btn btn-lg btn-orange-reverse px-4 shadow">Learn more</button>
+                </a>
+            </div>
+        </div>
+    </section>
+    <section class="container px-2 py-5">
+        <h1 data-aos="fade-up" class="display-6 fw-bold pt-3 pb-4 text-center mt-lg-3">Why <span class="text-orange-s">NutriApp?</span></h1>
+        <div data-aos="fade-up" class="row g-4 py-2 row-cols-1 row-cols-lg-3">
+            <div class="feature col">
+                <div class="feature-glass glass-inset w-100 d-flex flex-column text-center text-lg-start p-4">
+                    <h3 class="fs-4 fw-bold">Open &amp; clear</h3>
+                    <p class="mb-0 text-muted-glass">Structured inputs: budget in <strong>₹</strong> and one row per dish with price and protein—no comma hunting in a big text block.</p>
+                </div>
+            </div>
+            <div class="feature col">
+                <div class="feature-glass glass-inset w-100 d-flex flex-column text-center text-lg-start p-4">
+                    <h3 class="fs-4 fw-bold">Best-first B&amp;B</h3>
+                    <p class="mb-0 text-muted-glass">Uses a best-first branch-and-bound search—shown as a state-space tree with an interactive graph.</p>
+                </div>
+            </div>
+            <div class="feature col">
+                <div class="feature-glass glass-inset w-100 d-flex flex-column text-center text-lg-start p-4">
+                    <h3 class="fs-4 fw-bold">Web &amp; 3D</h3>
+                    <p class="mb-0 text-muted-glass">Liquid-glass UI plus a live 3D preview that &ldquo;eats&rdquo; your optimised picks after you calculate.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section data-aos="fade-up" class="glass-panel p-4 p-lg-5 mb-5 col-xxl-10 mx-auto">
+        <div class="py-3 text-center text-lg-start">
+            <h1 class="display-6 fw-bold lh-sm mb-3 text-slate">Stretch your <span class="text-orange-s">thali</span> budget for max <span class="text-orange-s">protein</span> with <span class="text-orange-s">NutriApp</span>!</h1>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-start mt-3">
+                <a href="/app">
+                    <button type="button" class="shadow btn btn-glass-primary btn-lg px-4">Try the app</button>
+                </a>
+            </div>
+        </div>
+    </section>
+{% endblock %}

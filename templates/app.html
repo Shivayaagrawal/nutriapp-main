@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% block title %} NutriApp | App {% endblock %}
+{% block head_extras %}
+{% if not isSubmit %}
+<link rel="stylesheet" href="{{ url_for('static', filename='dist/assets/loader.css') }}">
+{% endif %}
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom": "https://esm.sh/react-dom@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "react-hot-toast": "https://esm.sh/react-hot-toast@2.4.1?deps=react@18.3.1,react-dom@18.3.1"
+  }
+}
+</script>
+<style>
+.lab-panel .chart-glass { opacity: 0; animation: labIn 0.22s ease-out 0.05s forwards; }
+@keyframes labIn { to { opacity: 1; } }
+.lab-fade { transition: opacity 0.2s ease-out; }
+#graph svg { transition: opacity 0.25s ease-in-out; }
+.bnb-exec-graph .bnb-exec-toolbar input[type="range"] { accent-color: #5ab0e8; }
+#bnb-tree-3d-canvas { display: block; width: 100%; border-radius: var(--radius-sm, 12px); background: transparent; outline: none; }
+.nutri-anchor { scroll-margin-top: 5.5rem; }
+/* React toasts — match liquid glass system */
+.nutri-toaster-wrap { z-index: 10800; }
+.nutri-glass-toast {
+    backdrop-filter: blur(var(--blur)) saturate(1.35);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(1.35);
+    background: linear-gradient(155deg, var(--glass-bg-strong), var(--glass-bg)) !important;
+    border: 1px solid var(--glass-border) !important;
+    box-shadow:
+        0 14px 44px var(--glass-shadow-deep),
+        0 4px 14px var(--glass-shadow),
+        inset 0 1px 0 var(--glass-highlight) !important;
+    border-radius: var(--radius-sm) !important;
+    color: var(--text-primary) !important;
+    font-family: "Outfit", system-ui, sans-serif !important;
+    font-weight: 500;
+    padding: 0.65rem 1.1rem !important;
+    animation: nutri-toast-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nutri-toast-in {
+    from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+</style>
+{% endblock %}
+{% block body %}
+    {% if not isSubmit %}
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("nutriapp_gh_loader_done") === "1") {
+                    document.documentElement.classList.add("nutri-loader-done");
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <div id="nutri-loading-overlay" class="nutri-loading-overlay" role="dialog" aria-modal="true" aria-labelledby="nutri-loader-heading">
+        <div id="nutri-loading-root"></div>
+    </div>
+    {% endif %}
+    {% if isSubmit %}<div id="nutri-toast-root"></div>{% endif %}
+    <section class="py-4 min-vh-100">
+        <div class="row g-4 align-items-start">
+            <div class="col-xl-7 order-2 order-xl-1">
+                <div class="glass-panel p-4 p-lg-5 mb-4">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                        <div>
+                            <h1 class="h3 fw-bold mb-1 text-slate">Menu optimiser</h1>
+                            <p class="mb-0 text-muted-glass small">0/1 knapsack-style choice: maximise <strong>total protein (g)</strong> within your <strong>₹ budget</strong>; optional <strong>calorie cap</strong> for branch-and-bound.</p>
+                        </div>
+                        <span class="badge rounded-pill glass-inset px-3 py-2 text-dark fw-semibold mono-nums">₹ &middot; g protein</span>
+                    </div>
+                    {% if error %}
+                    <div class="alert alert-danger border-0 shadow-sm my-3" style="border-radius: var(--radius-sm);" role="alert">{{ error }}</div>
+                    {% endif %}
+                    <form action="" method="post" id="nutri-form" class="nutri-form" novalidate>
+                        <div class="mb-4">
+                            <label class="form-label-glass" for="limit">Daily budget</label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text glass-inset border-0 fw-semibold">₹</span>
+                                <input type="number" name="limit" value="{{ request.form.get('limit', '') }}" class="form-control form-glass border-0 mono-nums" id="limit" min="0" step="0.01" required inputmode="decimal" aria-describedby="limitHelp" placeholder="e.g. 300">
+                            </div>
+                            <p class="small text-muted-glass mt-2 mb-0" id="limitHelp">Your food budget in <strong>Indian rupees</strong> (same as on a Swiggy or mess menu card).</p>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-lg-8 col-xl-7">
+                                <label class="form-label-glass" for="max_calories">Max daily calories (optional)</label>
+                                <input type="number" name="max_calories" class="form-control form-glass mono-nums" id="max_calories" min="0" step="1" inputmode="numeric" placeholder="e.g. 2200 — hard cap for B&amp;B"
+                                       value="{{ form_max_calories }}">
+                                <p class="small text-muted-glass mt-1 mb-0">Branch-and-bound can enforce a calorie ceiling on the chosen menu; other lab algorithms stay budget-only unless noted.</p>
+                                <p class="small text-muted-glass mt-2 mb-0">Sample menus: <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="preset-gym">gym</button> · <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="preset-student">student</button> · <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="preset-veg">veg protein</button></p>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <label class="form-label-glass mb-0">Dishes</label>
+                            <button type="button" class="btn btn-sm btn-glass-secondary" id="add-dish-row" aria-label="Add another dish row">+ Add dish</button>
+                        </div>
+
+                            <div class="rounded-4 glass-inset p-3 p-lg-4 mb-4 dish-rows-scroll">
+                            <p class="small text-muted-glass mb-3 mb-lg-4 d-none d-md-block">Each block is one menu item. Required fields are name, price, and protein; other columns are grouped below.</p>
+                            <div id="dish-rows" class="dish-rows"></div>
+                        </div>
+                        <p class="small text-muted-glass mb-0">Price, protein, and optional <strong>kcal</strong> are <strong>per unit</strong>. <strong>Max qty</strong> is expanded with <strong>binary splitting</strong> (O(log q) lines). If kcal is filled, the backend line includes calories plus placeholder taste/prep/stock for the parser.</p>
+
+                        <textarea name="detail" id="detail-field" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ request.form.get('detail', '') }}</textarea>
+
+                        <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+                            <button type="submit" class="btn btn-glass-primary btn-lg px-5" id="btn-calculate">
+                                Calculate maximum protein
+                            </button>
+                            <span class="small text-muted-glass">Submit builds the classic text format (extra lines when quantity &gt; 1).</span>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-xl-5 order-1 order-xl-2">
+                {% if not isSubmit %}
+                <div class="glass-panel eater-wrap p-3 p-lg-4 mb-4">
+                    <h2 class="h5 fw-bold mb-1 text-slate">Live preview</h2>
+                    <p class="eater-caption mb-3">After you calculate, your optimal dishes appear here as emoji bites—the avatar munches along with the results below.</p>
+                    <canvas id="eater-canvas" tabindex="0"></canvas>
+                    <script type="application/json" id="eater-items">[]</script>
+                    <script type="application/json" id="eater-protein">null</script>
+                </div>
+                {% else %}
+                <div class="glass-panel p-3 p-lg-4 mb-4">
+                    <h2 class="h5 fw-bold mb-2 text-slate">Dashboard</h2>
+                    <p class="small text-muted-glass mb-3">Your run finished. Open <strong>Results</strong> for numbers plus the munch animation, or <strong>Analytics</strong> for the search trace and charts.</p>
+                    <div class="d-grid gap-2">
+                        <a class="btn btn-glass-primary" href="#nutri-results">Results &amp; live preview</a>
+                        <a class="btn btn-glass-secondary" href="#nutri-analytics">Analytics &amp; charts</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if isSubmit %}
+        <div id="nutri-results" class="row g-4 nutri-anchor">
+            <div class="col-lg-12">
+                <section class="glass-panel p-4 p-lg-5">
+                    <h2 class="h4 fw-bold mb-4 text-slate">Results</h2>
+                    <div class="row g-4 align-items-start">
+                        <div class="col-lg-6">
+                            <div class="text-md-start">
+                                <div class="row g-4">
+                                    <div class="col-sm-6 col-lg-12">
+                                        <p class="form-label-glass mb-1">Runtime</p>
+                                        <p class="h5 mono-nums mb-0">{{ '%.4f'|format(time) }} s</p>
+                                    </div>
+                                    <div class="col-sm-6 col-lg-12">
+                                        <p class="form-label-glass mb-1">Protein (optimised)</p>
+                                        <p class="h5 mono-nums mb-0 text-success">{{ maxProtein }} g</p>
+                                    </div>
+                                    {% if comparison and comparison.bnb and comparison.bnb.totals %}
+                                    <div class="col-12">
+                                        <p class="form-label-glass mb-1">Totals (BnB selection)</p>
+                                        <p class="small mono-nums mb-0">kcal {{ '%.1f'|format(comparison.bnb.totals.calories) }} · ₹ {{ '%.2f'|format(comparison.bnb.totals.cost) }}</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <hr class="my-4 opacity-25">
+                                <p class="form-label-glass mb-2">Best combo — dishes</p>
+                                <ol class="ordered-list lead mb-0">
+                                    {% for name in selectedItems %}
+                                    <li>{{ name }}</li>
+                                    {% endfor %}
+                                </ol>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="glass-inset eater-wrap p-3 p-lg-4 h-100">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                    <h3 class="h6 fw-bold mb-0 text-slate">Live preview</h3>
+                                    {% if selectedItems and selectedItems|length > 0 %}
+                                    <button type="button" class="btn btn-sm btn-glass-secondary" id="nutri-replay-munch">Replay munch</button>
+                                    {% endif %}
+                                </div>
+                                <p class="eater-caption mb-3">Dishes from your optimal plan fly in as the avatar eats.</p>
+                                <canvas id="eater-canvas" tabindex="0"></canvas>
+                                <script type="application/json" id="eater-items">{{ selectedItems | tojson }}</script>
+                                <script type="application/json" id="eater-protein">{{ maxProtein | tojson }}</script>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <div id="nutri-analytics" class="row g-4 nutri-anchor">
+            <div class="col-lg-12">
+                <section class="glass-panel p-4 p-lg-5">
+                    <h2 class="h4 fw-bold mb-2 text-slate">Analytics &amp; performance</h2>
+                    <p class="small text-muted-glass mb-4">Branch-and-bound 3D replay and the optimization lab charts.</p>
+                    <div class="graph-glass mx-auto text-center mb-4">
+                        <h3 class="h5 fw-bold mb-3 text-slate">Branch &amp; bound — 3D replay</h3>
+                        <p class="small text-muted-glass mb-3 text-start">Step through the search below. The <strong>3D tree</strong> shows each decision with <strong>dish names</strong> on the labels; cyan branches mean “take”, violet mean “skip”. Classic Graphviz DOT stays hidden when this view loads.</p>
+                        <div id="graph" class="text-center w-100 mb-4"></div>
+                        {% if comparison %}
+                        <div id="bnb-tree-3d-mount" class="w-100 text-start"></div>
+                        {% endif %}
+                    </div>
+                    <pre id="resultGraph" class="hiding d-none">
+{{ graph }}
+                    </pre>
+                    {% if comparison %}
+                    <script type="application/json" id="comparison-data">{{ comparison | tojson }}</script>
+                    <div id="algo-lab-root" class="glass-inset p-4 mt-4 lab-panel">
+                        <h3 class="h5 fw-bold text-slate mb-3">Optimization lab — observability</h3>
+                        <p class="small text-muted-glass mb-3">DP (exact on scalarized objective when no calorie cap), greedy, fractional <abbr title="upper bound">UB</abbr>, MITM (tiny n, protein-only), B&amp;B trace, <strong>Pareto</strong> samples, and solver explainability.</p>
+                        <div class="table-responsive lab-fade">
+                            <table class="table table-sm align-middle mono-nums" id="algo-compare-table">
+                                <thead><tr><th>Method</th><th>Protein (g)</th><th>Time (s)</th><th>Notes</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                        <div class="row g-3 mt-3">
+                            <div class="col-lg-6">
+                                <p class="form-label-glass mb-1 small">Why this plan? — protein waterfall (marginal contribution)</p>
+                                <div id="chart-waterfall" class="chart-glass lab-fade"></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <p class="form-label-glass mb-1 small">Pareto frontier — protein vs taste (non-dominated sweep)</p>
+                                <div id="chart-pareto" class="chart-glass lab-fade"></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <p class="form-label-glass mb-1 small">Convergence — best protein incumbent along B&amp;B trace</p>
+                                <div id="chart-timeline" class="chart-glass lab-fade"></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <p class="form-label-glass mb-1 small">Search footprint — 3D density towers (weight × objective)</p>
+                                <div id="chart-heat" class="chart-glass lab-fade"></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <p class="form-label-glass mb-1 small">BnB trace (score &amp; bound on dequeue)</p>
+                                <div id="chart-bound" class="chart-glass lab-fade"></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <p class="form-label-glass mb-1 small">Dishes: price vs protein</p>
+                                <div id="chart-scatter" class="chart-glass lab-fade"></div>
+                            </div>
+                            <div class="col-12">
+                                <p class="form-label-glass mb-1 small">Budget usage (BnB best selection)</p>
+                                <div id="budget-bar-wrap" class="chart-glass lab-fade"></div>
+                            </div>
+                            <div class="col-12">
+                                <p class="form-label-glass mb-1 small">Streaming API (SSE shim)</p>
+                                <p class="small text-muted-glass mb-1">POST JSON to <code class="mono-nums">/api/optimize/stream</code> — events: <code>start</code>, <code>trace</code> chunks, <code>result</code>. Swap in Redis/RQ workers without changing the client protocol.</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </section>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if not isSubmit %}<script type="module" src="{{ url_for('static', filename='dist/assets/loader.js') }}"></script>{% endif %}
+<script type="module" src="{{ url_for('static', filename='scripts/eater3d.js') }}"></script>
+<script src="{{ url_for('static', filename='scripts/app-form.js') }}" defer></script>
+{% if isSubmit and comparison %}<script type="module" src="{{ url_for('static', filename='scripts/nutri-react-toast.js') }}"></script>
+<script src="{{ url_for('static', filename='scripts/optimization_lab.js') }}" defer></script>
+<script src="{{ url_for('static', filename='scripts/bnb_execution_viz.js') }}" defer></script>
+<script type="module" src="{{ url_for('static', filename='scripts/bnb_tree_3d.js') }}"></script>{% endif %}
+{% endblock %}

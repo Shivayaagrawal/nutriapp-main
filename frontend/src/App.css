@@ -1,0 +1,114 @@
+.glass-panel {
+  position: relative;
+  border-radius: var(--radius-glass);
+  background: linear-gradient(
+    155deg,
+    var(--glass-bg-strong) 0%,
+    var(--glass-bg) 45%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 12px 48px var(--glass-shadow-deep), 0 4px 16px var(--glass-shadow),
+    inset 0 1px 0 var(--glass-highlight);
+  padding: 1.5rem 1.35rem;
+  margin-bottom: 1.25rem;
+}
+
+.app-header {
+  padding: 1.75rem 1.5rem;
+}
+
+.app-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.65rem;
+  font-weight: 700;
+}
+
+.app-sub {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.app-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.label-glass {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.input-glass {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.45);
+  padding: 0.65rem 0.85rem;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.textarea-glass {
+  resize: vertical;
+  min-height: 160px;
+  line-height: 1.4;
+}
+
+.btn-glass-primary {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  padding: 0.75rem 1.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #0a1628;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 999px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #9ef5c4 0%, #7ed957 38%, #5ad0d9 100%);
+  box-shadow: 0 8px 28px rgba(45, 120, 90, 0.28);
+}
+
+.btn-glass-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.app-results .results-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+.results-line {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+
+.form-label-glass {
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+  color: var(--text-muted);
+}
+
+.ordered {
+  margin: 0 0 1rem;
+  padding-left: 1.35rem;
+  list-style: decimal;
+  line-height: 1.5;
+}
+
+.small-muted {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
